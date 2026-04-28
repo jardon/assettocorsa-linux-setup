@@ -160,11 +160,18 @@ if [[ ! -d "$NATIVE_STEAM_DIR" ]]; then
   fi
 fi
 FLATPAK_STEAM_DIR="$HOME/.var/app/com.valvesoftware.Steam/data/Steam"
+SNAP_STEAM_DIR="$HOME/snap/steam/common/.local/share/Steam"
 STEAM_INSTALL="?"
-if [[ -d "$NATIVE_STEAM_DIR" ]] && [[ -d "$FLATPAK_STEAM_DIR" ]]; then
+
+installs=0
+[[ -n "$NATIVE_STEAM_DIR" ]] && ((installs++))
+[[ -n "$FLATPAK_STEAM_DIR" ]] && ((installs++))
+[[ -n "$SNAP_STEAM_DIR" ]] && ((installs++))
+
+if (( installs >= 2 )); then
   echo "Steam is installed both as a native package and Flatpak."
   PS3="Select which installation of Steam to use: "
-  select installation_method in "Native" "Flatpak"; do
+  select installation_method in "Native" "Flatpak" "Snap"; do
     # Converting to lowercase and getting the first word
     installation_method="$(echo ${installation_method,,} | awk '{print $1;}')"
     STEAM_INSTALL="$installation_method"
@@ -176,6 +183,9 @@ elif [[ -d "$NATIVE_STEAM_DIR" ]]; then
 elif [[ -d "$FLATPAK_STEAM_DIR" ]]; then
   echo "Flatpak installation of Steam found."
   STEAM_INSTALL="flatpak"
+elif [[ -d "$SNAP_STEAM_DIR" ]]; then
+  echo "Snap installation of Steam found."
+  STEAM_INSTALL="snap"
 else
   echo "Steam installation not found."
   exit 1
@@ -187,6 +197,9 @@ if [[ "$STEAM_INSTALL" == "native" ]]; then
 elif [[ "$STEAM_INSTALL" == "flatpak" ]]; then
   STEAM_DIR="$FLATPAK_STEAM_DIR"
   APPLAUNCH_AC="flatpak run com.valvesoftware.Steam -applaunch 244210 %u"
+elif [[ "$STEAM_INSTALL" == "snap" ]]; then
+  STEAM_DIR="$SNAP_STEAM_DIR"
+  APPLAUNCH_AC="snap run steam -applaunch 244210 %u"
 else
   echo "Invalid STEAM_INSTALL '$STEAM_INSTALL'"
   exit 1
